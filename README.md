@@ -19,3 +19,5 @@ Run `npm test` to check the rules and multiplayer API.
 Run `npm start` on a Node web service with `HOST=0.0.0.0` and its assigned `PORT`. Send players the invite URL from that service. Use a single instance. Rooms expire after 12 hours without a move or join and are cleared when the server restarts.
 
 The original board and rules references remain in the repository. The playable prototype uses its own board, event deck, and simplified rules.
+
+See [Development](DEVELOPMENT.md) for the reference hierarchy, design decisions, and milestone progress.

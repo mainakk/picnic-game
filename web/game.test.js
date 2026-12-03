@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
-import { board, createGame, play, resorts } from './game.js';
+import { board, createGame, passAwayTurn, play, resorts } from './game.js';
 
 test('all board roads and shortcuts connect to the airport or the finish', () => {
   function follow(id, goal, visited = new Set()) {
@@ -48,12 +48,12 @@ test('a trip pauses at forks, applies a card, and requires an exact finish', () 
   move(0, 'roll', 6);
   assert.equal(game.players[0].at, 'lodge');
   move(1, 'roll', 1);
-  move(0, 'roll', 4);
+  move(0, 'roll', 5);
   assert.equal(game.winner, 0);
   assert.equal(game.phase, 'finished');
 });
 
-test('two clients can play to a winner, reconnect, and start a fresh rematch', async t => {
+test('six clients can play to a winner, reconnect, and start a fresh rematch', async t => {
   const child = spawn(process.execPath, ['server.js'], {
     env: { ...process.env, HOST: '127.0.0.1', PORT: '0' },
     stdio: ['ignore', 'pipe', 'inherit']
@@ -78,15 +78,24 @@ test('two clients can play to a winner, reconnect, and start a fresh rematch', a
   for (const path of ['/', '/app.js', '/game.js', '/style.css', '/rulebook']) {
     assert.equal((await fetch(base + path)).status, 200);
   }
+  assert.deepEqual(await call('/health'), [200, { status: 'ok' }]);
   const [created, host] = await call('/api/rooms', { name: 'River' });
   assert.equal(created, 201);
   const path = `/api/rooms/${host.code}`;
   const [joined, guest] = await call(path + '/join', { name: 'Ash' });
   assert.equal(joined, 201);
+  const seats = [host, guest];
+  for (const name of ['Willow', 'Fern', 'Sage', 'Lark']) {
+    const [status, seat] = await call(path + '/join', { name });
+    assert.equal(status, 201);
+    seats.push(seat);
+  }
+  assert.equal((await call(path + '/join', { name: 'Robin' }))[0], 409);
   assert.equal((await call(path))[0], 401);
-  const [started, state] = await call(path + '/action', { type: 'start', version: guest.version }, host.token);
+  const [started, state] = await call(path + '/action', { type: 'start', version: seats.at(-1).version }, host.token);
   assert.equal(started, 200);
   assert.equal(state.game.cards, undefined);
+  assert.equal((await call(path + '/action', { type: 'pass-away', version: state.version }, host.token))[0], 400);
   const roll = { type: 'roll', version: state.version };
   const [moved, updated] = await call(path + '/action', roll, host.token);
   assert.equal(moved, 200);
@@ -106,7 +115,7 @@ test('two clients can play to a winner, reconnect, and start a fresh rematch', a
   for (let step = 0; step < 500 && current.game.winner === null; step++) {
     const action = actions[current.game.phase];
     assert.ok(action, `Missing action for ${current.game.phase}`);
-    const token = current.game.turn === 0 ? host.token : guest.token;
+    const { token } = seats[current.game.turn];
     const [status, next] = await call(path + '/action', { ...action, version: current.version }, token);
     assert.equal(status, 200);
     current = next;
@@ -117,8 +126,22 @@ test('two clients can play to a winner, reconnect, and start a fresh rematch', a
   const [rematched, fresh] = await call(path + '/action', rematch, host.token);
   assert.equal(rematched, 200);
   assert.equal(fresh.game.winner, null);
-  assert.deepEqual(fresh.game.players.map(player => [player.at, player.cash]), [['home', 300], ['home', 300]]);
+  assert.deepEqual(fresh.game.players.map(player => [player.at, player.cash]), seats.map(() => ['home', 300]));
   assert.equal((await call(path, undefined, guest.token))[1].seat, guest.seat);
+});
+
+test('passing an away player resolves their pending card and clears remaining rolls', () => {
+  const game = createGame([{ id: 0, name: 'River' }, { id: 1, name: 'Ash' }], max => max - 1);
+  play(game, 0, { type: 'fuel' });
+  play(game, 0, { type: 'roll' }, () => 2);
+  play(game, 0, { type: 'route', choice: 'market' });
+  assert.equal(game.phase, 'draw');
+  passAwayTurn(game);
+  assert.equal(game.lastCard.player, 'River');
+  assert.equal(game.players[0].cash, 300);
+  assert.equal(game.players[0].at, 'bridge');
+  assert.equal(game.prepaid, false);
+  assert.equal(game.turn, 1);
 });
 
 test('paid fuel and a dice booth payout resolve independently of the movement roll', () => {
@@ -134,7 +157,7 @@ test('paid fuel and a dice booth payout resolve independently of the movement ro
   assert.equal(game.players[0].at, 'arcade');
   assert.equal(game.die, 3);
   assert.equal(game.phase, 'roll');
-  assert.equal(play(game, 0, { type: 'roll' }, () => 3), true);
+  assert.equal(play(game, 0, { type: 'roll' }, () => 4), true);
   assert.equal(game.players[0].at, 'airport');
   assert.equal(game.turn, 1);
 });

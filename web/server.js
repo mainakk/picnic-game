@@ -1,10 +1,11 @@
 import { createServer } from 'node:http';
 import { randomBytes, randomInt } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { createGame, play } from './game.js';
+import { createGame, passAwayTurn, play } from './game.js';
 
 const rooms = new Map();
 const lifetime = 12 * 60 * 60 * 1000;
+const awayAfter = 45_000;
 const files = new Map([
   ['/', ['public/index.html', 'text/html']],
   ['/app.js', ['public/app.js', 'text/javascript']],
@@ -31,15 +32,16 @@ async function body(request) {
 
 function snapshot(room, seat) {
   const { cards, ...game } = room.game ?? {};
+  const now = Date.now();
   return {
     code: room.code, version: room.version, seat: seat.id,
-    players: room.seats.map(({ id, name }) => ({ id, name })),
+    players: room.seats.map(({ id, name, seen }) => ({ id, name, away: now - seen >= awayAfter })),
     game: room.game ? game : null
   };
 }
 
 function addSeat(room, name) {
-  const seat = { id: room.seats.length, name, token: randomBytes(24).toString('hex') };
+  const seat = { id: room.seats.length, name, token: randomBytes(24).toString('hex'), seen: Date.now() };
   room.seats.push(seat);
   room.version++;
   return seat;
@@ -48,6 +50,9 @@ function addSeat(room, name) {
 const server = createServer(async (request, response) => {
   try {
     const { pathname } = new URL(request.url, 'http://localhost');
+    if (request.method === 'GET' && pathname === '/health') {
+      return json(response, 200, { status: 'ok' });
+    }
     if (request.method === 'GET' && files.has(pathname)) {
       const [path, type] = files.get(pathname);
       const content = await readFile(new URL(path, import.meta.url));
@@ -78,6 +83,7 @@ const server = createServer(async (request, response) => {
     if (!room) return json(response, 404, { error: 'Room expired or does not exist.' });
     const seat = room.seats.find(({ token }) => request.headers.authorization === `Bearer ${token}`);
     if (!seat) return json(response, 401, { error: 'Your seat could not be verified.' });
+    seat.seen = Date.now();
     if (request.method === 'GET' && !match[2]) return json(response, 200, snapshot(room, seat));
     if (request.method !== 'POST' || match[2] !== 'action') return json(response, 405, { error: 'Method not allowed.' });
     if (input.version !== room.version) return json(response, 409, { ...snapshot(room, seat), error: 'The room changed. Try again.' });
@@ -85,6 +91,9 @@ const server = createServer(async (request, response) => {
     const canRematch = input.type === 'rematch' && room.game?.phase === 'finished';
     if (seat.id === 0 && (canStart || canRematch)) {
       room.game = createGame(room.seats, randomInt);
+    } else if (seat.id === 0 && input.type === 'pass-away' && room.game?.winner === null &&
+      Date.now() - room.seats[room.game.turn].seen >= awayAfter) {
+      passAwayTurn(room.game);
     } else if (!room.game || !play(room.game, seat.id, input, randomInt)) {
       return json(response, 400, { error: 'That move is unavailable.' });
     }

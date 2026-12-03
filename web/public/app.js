@@ -7,12 +7,12 @@ const colors = ['#9f4435', '#235e85', '#535380', '#47632e', '#88436d', '#795014'
 const map = byId('map');
 const tiles = new Map();
 const routes = {
-  market: '#a95836', bridge: '#a95836',
+  market: '#a95836', bridge: '#a95836', toll: '#a95836',
   quay: '#8b527d', arcade: '#8b527d', lantern: '#8b527d', streetFair: '#8b527d',
   orchard: '#527346', meadow: '#527346', stand: '#527346', shuttle: '#527346', windsock: '#527346', service: '#527346',
   lodge: '#916524', spa: '#916524',
   inn: '#337883', bakery: '#337883', ferry: '#337883',
-  camp: '#4d6997', creek: '#4d6997', grove: '#4d6997', roadwork: '#4d6997'
+  camp: '#4d6997', boardwalk: '#4d6997', creek: '#4d6997', grove: '#4d6997', roadwork: '#4d6997'
 };
 let token = invite && sessionStorage.getItem(storageKey(invite));
 let room;
@@ -112,7 +112,7 @@ function actionButton(label, type, choice, disabled = false) {
 
 function update(next) {
   if (room && next.version < room.version) return;
-  if (room?.version === next.version) return;
+  if (room?.version === next.version && next.players.every((player, i) => player.away === room.players[i].away)) return;
   room = next;
   const { game, players, seat, code } = room;
   byId('entry').hidden = true;
@@ -120,7 +120,9 @@ function update(next) {
   byId('match').hidden = !game;
   if (!game) {
     byId('invite').value = `${location.origin}/?room=${code}`;
-    byId('members').replaceChildren(...players.map(player => element('li', player.name)));
+    byId('members').replaceChildren(...players.map(player => element(
+      'li', `${player.name}${player.id === 0 ? ' · Host' : ''}${player.away ? ' · Away' : ''}`
+    )));
     byId('start').hidden = seat !== 0;
     byId('start').disabled = players.length < 2;
     return;
@@ -141,6 +143,7 @@ function update(next) {
   byId('card-player').textContent = game.lastCard ? `Drawn by ${game.lastCard.player}` : '';
   byId('actions').replaceChildren();
   if (game.winner !== null && seat === 0) actionButton('Start rematch', 'rematch');
+  if (game.winner === null && seat === 0 && players[active.id].away) actionButton('Pass away player’s turn', 'pass-away');
   if (mine && game.winner === null) {
     if (['prepare', 'roll', 'bonus'].includes(game.phase)) actionButton('Roll die', 'roll');
     if (game.phase === 'prepare') actionButton(`Extra roll · ₹${fuelPrice}`, 'fuel', undefined, active.cash < fuelPrice);
@@ -169,7 +172,7 @@ function update(next) {
     tiles.get(player.at).append(marker(player));
     const item = element('li');
     item.append(marker(player), document.createTextNode(
-      `${player.name}${player.id === seat ? ' (you)' : ''} · ₹${player.cash} · ${board[player.at].name.split(' · ')[0]}`
+      `${player.name}${player.id === seat ? ' (you)' : ''} · ₹${player.cash} · ${board[player.at].name.split(' · ')[0]}${players[player.id].away ? ' · Away' : ''}`
     ));
     return item;
   }));
@@ -235,6 +238,10 @@ byId('join').onsubmit = async event => {
   }
 };
 byId('start').onclick = () => act('start');
+byId('find-player').onclick = () => {
+  const player = room.game.players[room.seat];
+  tiles.get(player.at).scrollIntoView({ block: 'nearest', inline: 'center' });
+};
 byId('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(byId('invite').value);

@@ -34,8 +34,10 @@ One discrepancy to check during the board review is the puncture event, indexed 
 | Chrome browser testing | A two-player Playwright smoke test passed in installed Chrome. Both players joined the same room, loaded the board, and saw the same roll. |
 | Browser rulebook | Documented each current square, all eight card effects, and the browser decisions for turn order, debts, transfers, and extra rolls. The rules panel links to the [full rulebook](web/RULEBOOK.md). |
 | Same-room rematch | The host can start a fresh match after a win. The API test plays through to a winner and verifies that the rematch resets the game and keeps both seats. |
-| Full playtest | Pending. Play complete games with two and six players. Verify map readability on phones and exercise debts, extra rolls, skipped turns, and reconnecting during a choice. |
-| Hosted playtest | Pending. Use one instance for the first scheduled test. Decide whether rooms need persistent storage before offering a longer-lived shared link. |
+| Expanded board and deck | Added Tollgate, Boardwalk, and Fire Tower. Roadside Dispatch now has twelve original cards. The mobile board includes a button to find your marker. |
+| Away turns | The room marks a player away after 45 seconds without a request. The host can pass that player's turn. Pending cards still resolve and the seat stays available for reconnect. |
+| Release verification | Automated coverage includes a complete two-player rules scenario, a six-seat API match through a rematch, and desktop and phone-width smoke tests in Firefox and Chrome. Full group browser playtests for balance and match length are still pending. |
+| Hosted playtest | Render Blueprint and health endpoint are ready. The first deployment requires a connected Render account with repo access. Use one in-memory instance for the scheduled playtest. Add persistence before promising that matches survive restarts. |
 
 Update this document as part of each development milestone. Record what changed, what was verified, and what remains before pushing the milestone to GitHub.
 

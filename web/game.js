@@ -2,7 +2,8 @@ export const board = {
   home: { name: 'Home', x: 8, y: 72, next: ['fork'] },
   fork: { name: 'Crossroads', x: 22, y: 53, next: ['market', 'orchard', 'quay'] },
   market: { name: 'Market · −₹50', x: 35, y: 32, cash: -50, next: ['bridge'] },
-  bridge: { name: 'Draw a card', x: 52, y: 27, card: true, next: ['airport'] },
+  bridge: { name: 'Bridge · draw a card', x: 51, y: 28, card: true, next: ['toll'] },
+  toll: { name: 'Tollgate · −₹50', x: 61, y: 30, cash: -50, next: ['airport'] },
   quay: { name: 'Quay', x: 12, y: 40, next: ['arcade'] },
   arcade: { name: 'Dice booth · ₹150 prize', x: 24, y: 22, prize: 150, next: ['lantern'] },
   lantern: { name: 'Lantern lane', x: 40, y: 18, next: ['streetFair'] },
@@ -19,13 +20,15 @@ export const board = {
   inn: { name: 'Inn · ₹100', x: 76, y: 56, fare: 100, next: ['bakery'] },
   bakery: { name: 'Bakery · −₹50', x: 78, y: 70, cash: -50, next: ['ferry'] },
   ferry: { name: 'Ferry · ₹75', x: 90, y: 76, transfer: { price: 75, to: 'picnic' }, next: ['overlook'] },
-  camp: { name: 'Campsite · free', x: 59, y: 83, fare: 0, next: ['creek'] },
+  camp: { name: 'Campsite · free', x: 59, y: 83, fare: 0, next: ['boardwalk'] },
+  boardwalk: { name: 'Boardwalk', x: 63, y: 92, next: ['creek'] },
   creek: { name: 'Creek bank · +₹100', x: 74, y: 91, bank: 100, next: ['grove'] },
   grove: { name: 'Draw a card', x: 88, y: 91, card: true, next: ['roadwork'] },
   roadwork: { name: 'Roadwork · skip a turn', x: 94, y: 81, delay: true, next: ['overlook'] },
   overlook: { name: 'Overlook', x: 91, y: 64, next: ['picnic'] },
-  picnic: { name: 'Picnic stop', x: 61, y: 11, next: ['trail'] },
-  trail: { name: 'Trailhead', x: 32, y: 11, next: ['finish'] },
+  picnic: { name: 'Picnic stop', x: 74, y: 11, next: ['lookout'] },
+  lookout: { name: 'Fire tower', x: 63, y: 9, next: ['trail'] },
+  trail: { name: 'Trailhead', x: 30, y: 9, next: ['finish'] },
   finish: { name: 'Home again', x: 8, y: 13, next: [] }
 };
 
@@ -39,7 +42,11 @@ const deck = [
   { name: 'Your spare map sells for ₹75.', cash: 75 },
   { name: 'A torn tent needs a ₹75 patch.', cash: -75 },
   { name: 'The trail cleanup crew pays you ₹125.', cash: 125 },
-  { name: 'You wait out a thunderstorm. Miss a turn.', skip: true }
+  { name: 'You wait out a thunderstorm. Miss a turn.', skip: true },
+  { name: 'You deliver fresh bread to a trail shelter. Collect ₹75.', cash: 75 },
+  { name: 'A wind gust breaks your umbrella. Pay ₹25 for a replacement.', cash: -25 },
+  { name: 'Your photo wins the visitor center contest. Collect ₹150.', cash: 150 },
+  { name: 'A closed bridge holds up traffic. Miss a turn.', skip: true }
 ];
 
 export function createGame(players, randomInt) {
@@ -90,6 +97,22 @@ function afterLanding(game, player) {
     game.prepaid = false;
     game.phase = 'roll';
   } else nextTurn(game);
+}
+
+function drawCard(game, player) {
+  const card = game.cards.shift();
+  game.cards.push(card);
+  game.lastCard = { ...card, player: player.name };
+  game.log.unshift(card.name);
+  if (card.skip) player.skip = true;
+  return !card.cash || settleCash(game, player, card.cash);
+}
+
+export function passAwayTurn(game) {
+  const player = game.players[game.turn];
+  game.log.unshift(`${player.name} is away. The host passes their turn.`);
+  if (game.phase !== 'draw' || drawCard(game, player)) nextTurn(game);
+  game.log.length = Math.min(game.log.length, 30);
 }
 
 function returnDistance(at) {
@@ -160,12 +183,7 @@ export function play(game, seat, action, randomInt) {
     game.prepaid = true;
     game.phase = 'roll';
   } else if (game.phase === 'draw' && type === 'draw') {
-    const card = game.cards.shift();
-    game.cards.push(card);
-    game.lastCard = { ...card, player: player.name };
-    game.log.unshift(card.name);
-    if (card.skip) player.skip = true;
-    if (!card.cash || settleCash(game, player, card.cash)) afterLanding(game, player);
+    if (drawCard(game, player)) afterLanding(game, player);
   } else if (game.phase === 'dice' && type === 'guess' && Number.isInteger(choice) && choice >= 1 && choice <= 6) {
     const result = 1 + randomInt(6);
     game.log.unshift(`${player.name} picks ${choice}. The booth rolls ${result}.`);

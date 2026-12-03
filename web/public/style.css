@@ -30,11 +30,22 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
 .map-key h2 { margin: 0; margin-right: auto; }
 .map-key span { font-size: .76rem; }
 .map-scroll { overflow: auto; border-top: 1px solid var(--line); }
-#map { position: relative; min-width: 820px; height: 610px; background-color: #efe2b7; background-image: radial-gradient(#bdad7c 1px, transparent 1px); background-size: 18px 18px; }
-#roads { position: absolute; width: 100%; height: 100%; }
-.square { position: absolute; transform: translate(-50%, -50%); text-align: center; font-size: .73rem; font-weight: 650; background: #fffdf5; border: 1px solid var(--route); border-top: 4px solid var(--route); border-radius: 7px; padding: 5px; max-width: 102px; min-width: 48px; }
-.anchor { background: #fff0c9; border-color: #b17d36; }
-.bank { background: #edf4e4; }
+#map { position: relative; isolation: isolate; display: grid; grid-template: repeat(7, 76px) / repeat(10, 76px); width: max-content; min-width: 100%; padding: 22px; background: #efe2b7; }
+#roads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+.square { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: color-mix(in srgb, var(--route) 15%, #fffdf5); border: 1px solid var(--route); padding: 3px; font-size: .72rem; line-height: 1.12; }
+.square-name { font-weight: 750; }
+.square-effect { font-size: .66rem; margin-top: 2px; }
+.anchor { background: #fff0c9; border: 2px solid #95672d; }
+.bank { background: #e4efd5; }
+.road-arrow { position: absolute; display: grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: #263622; color: white; font-size: 12px; font-weight: 750; line-height: 1; z-index: 1; }
+.east, .west { top: 50%; transform: translateY(-50%); }
+.east { right: -7px; }
+.west { left: -7px; }
+.south, .north { left: 50%; transform: translateX(-50%); }
+.south { bottom: -7px; }
+.north { top: -7px; }
+.square .tokens { max-width: 58px; margin-top: 2px; }
+.square .token { width: 16px; height: 16px; font-size: .6rem; }
 .tokens { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
 .token { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; color: white; font-size: .68rem; font-weight: bold; flex: none; }
 #players { padding: 0; list-style: none; }

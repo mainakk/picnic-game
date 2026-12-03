@@ -5,6 +5,17 @@ import { spawn } from 'node:child_process';
 import { board, createGame, passAwayTurn, play, resorts } from './game.js';
 
 test('all board roads and shortcuts connect to the airport or the finish', () => {
+  const grid = new Set();
+  for (const [id, square] of Object.entries(board)) {
+    const key = `${square.col},${square.row}`;
+    assert.ok(!grid.has(key), `More than one square at ${key}`);
+    grid.add(key);
+    for (const to of square.next) {
+      const next = board[to];
+      assert.ok(next, `Unknown square: ${to}`);
+      assert.equal(Math.abs(square.col - next.col) + Math.abs(square.row - next.row), 1, `${id} → ${to} must share an edge`);
+    }
+  }
   function follow(id, goal, visited = new Set()) {
     assert.ok(board[id], `Unknown square: ${id}`);
     if (id === goal) return new Set([id]);
@@ -157,7 +168,7 @@ test('paid fuel and a dice booth payout resolve independently of the movement ro
   assert.equal(game.players[0].at, 'arcade');
   assert.equal(game.die, 3);
   assert.equal(game.phase, 'roll');
-  assert.equal(play(game, 0, { type: 'roll' }, () => 4), true);
+  assert.equal(play(game, 0, { type: 'roll' }, () => 5), true);
   assert.equal(game.players[0].at, 'airport');
   assert.equal(game.turn, 1);
 });

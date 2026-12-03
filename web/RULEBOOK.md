@@ -28,12 +28,12 @@ A missed turn ends the current turn and skips the player's next turn in seat ord
 | --- | --- |
 | Departure | Home leads to Crossroads. Neither has a cash effect. |
 | Market road | Market charges ₹50. Bridge draws a card. Tollgate charges ₹50 before Airport. |
-| Quay road | Quay and Lantern Lane are ordinary stops. At Dice Booth, choose one number from 1 to 6 and roll a separate die. A match pays ₹150. Street Fair pays ₹75. Continue through Bridge and Tollgate to Airport. |
-| Orchard road | Orchard pays ₹50. Meadow Bank pays ₹100 and becomes a checkpoint. Farm Stand pays ₹50. Shuttle offers immediate airport transfer for ₹75. Windsock Lane is an ordinary stop. Service Stop charges ₹75. |
+| Quay road | Quay, Lantern Lane, and Station Plaza are ordinary stops. At Dice Booth, choose one number from 1 to 6 and roll a separate die. A match pays ₹150. Street Fair pays ₹75. Continue through Bridge and Tollgate to Airport. |
+| Orchard road | Orchard pays ₹50. Meadow Bank pays ₹100 and becomes a checkpoint. Farm Stand pays ₹50. Shuttle offers immediate airport transfer for ₹75. Windsock Lane and Terminal Road are ordinary stops. Service Stop charges ₹75. |
 | Airport | End the current turn on arrival. The next turn begins with a choice of Lodge, Inn, or Campsite. |
 | Lodge return | Reception costs ₹200. Spa charges ₹100 on landing. Continue to Picnic Stop. |
 | Inn return | Reception costs ₹100. Bakery charges ₹50 on landing. At Ferry, pay ₹75 to go straight to Picnic Stop or continue through Overlook. |
-| Campsite return | Reception is free. Boardwalk is an ordinary stop. Creek Bank pays ₹100 and becomes a checkpoint. Grove draws a card. Roadwork skips your next turn. Continue through Overlook. |
+| Campsite return | Reception is free. Boardwalk and Scenic Turnout are ordinary stops. Creek Bank pays ₹100 and becomes a checkpoint. Grove draws a card. Roadwork skips your next turn. Continue through Overlook. |
 | Shared return | Overlook, Picnic Stop, Fire Tower, and Trailhead are ordinary stops. Land exactly on Home Again to win. |
 
 The dice booth roll does not move the player or change the movement die. A booth result of six earns no roll or cash bonus.

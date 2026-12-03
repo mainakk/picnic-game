@@ -8,11 +8,11 @@ const map = byId('map');
 const tiles = new Map();
 const routes = {
   market: '#a95836', bridge: '#a95836', toll: '#a95836',
-  quay: '#8b527d', arcade: '#8b527d', lantern: '#8b527d', streetFair: '#8b527d',
-  orchard: '#527346', meadow: '#527346', stand: '#527346', shuttle: '#527346', windsock: '#527346', service: '#527346',
+  quay: '#8b527d', arcade: '#8b527d', lantern: '#8b527d', streetFair: '#8b527d', plaza: '#8b527d',
+  orchard: '#527346', meadow: '#527346', stand: '#527346', shuttle: '#527346', windsock: '#527346', service: '#527346', apron: '#527346',
   lodge: '#916524', spa: '#916524',
   inn: '#337883', bakery: '#337883', ferry: '#337883',
-  camp: '#4d6997', boardwalk: '#4d6997', creek: '#4d6997', grove: '#4d6997', roadwork: '#4d6997'
+  camp: '#4d6997', boardwalk: '#4d6997', creek: '#4d6997', grove: '#4d6997', roadwork: '#4d6997', turnout: '#4d6997'
 };
 let token = invite && sessionStorage.getItem(storageKey(invite));
 let room;
@@ -26,13 +26,24 @@ function element(tag, content, className) {
 }
 
 for (const [id, square] of Object.entries(board)) {
-  const tile = element('div', square.name, ['home', 'airport', 'finish'].includes(id) ? 'square anchor' : 'square');
-  tile.style.left = `${square.x}%`;
-  tile.style.top = `${square.y}%`;
+  const [name, effect] = square.name.split(' · ');
+  const tile = element('div', '', ['home', 'airport', 'finish'].includes(id) ? 'square anchor' : 'square');
+  tile.style.gridColumn = square.col;
+  tile.style.gridRow = square.row;
   tile.style.setProperty('--route', routes[id] ?? '#536047');
   if (square.bank) tile.classList.add('bank');
   const tokens = element('div', '', 'tokens');
+  tile.append(element('span', name, 'square-name'));
+  if (effect) tile.append(element('span', effect, 'square-effect'));
   tile.append(tokens);
+  for (const id of square.next) {
+    const next = board[id];
+    const direction = next.col > square.col ? ['east', '›'] : next.col < square.col ? ['west', '‹']
+      : next.row > square.row ? ['south', '⌄'] : ['north', '⌃'];
+    const arrow = element('span', direction[1], `road-arrow ${direction[0]}`);
+    arrow.setAttribute('aria-hidden', 'true');
+    tile.append(arrow);
+  }
   map.append(tile);
   tiles.set(id, tokens);
 }
@@ -46,32 +57,24 @@ new ResizeObserver(() => {
   canvas.height = height * scale;
   const pen = canvas.getContext('2d');
   pen.scale(scale, scale);
-  pen.lineWidth = 5;
+  pen.lineWidth = 3;
+  pen.setLineDash([6, 5]);
+  const bounds = map.getBoundingClientRect();
+  const center = id => {
+    const box = tiles.get(id).parentElement.getBoundingClientRect();
+    return [box.left - bounds.left + box.width / 2, box.top - bounds.top + box.height / 2];
+  };
   for (const [id, from] of Object.entries(board)) {
     const shortcut = from.transfer?.to ?? (from.shuttle ? 'airport' : null);
-    const destinations = id === 'airport' ? resorts : shortcut ? [...from.next, shortcut] : from.next;
+    const destinations = id === 'airport' ? resorts : shortcut ? [shortcut] : [];
     for (const destination of destinations) {
-      pen.setLineDash(id === 'airport' || destination === shortcut ? [5, 5] : []);
-      const to = board[destination];
-      pen.strokeStyle = routes[id] ?? routes[destination] ?? '#68775b';
-      const x = to.x * width / 100;
-      const y = to.y * height / 100;
-      const startX = from.x * width / 100;
-      const startY = from.y * height / 100;
+      pen.strokeStyle = routes[destination] ?? routes[id] ?? '#68775b';
+      const [startX, startY] = center(id);
+      const [x, y] = center(destination);
       pen.beginPath();
       pen.moveTo(startX, startY);
-      pen.lineTo(x, y);
+      pen.quadraticCurveTo((startX + x) / 2 + 72, (startY + y) / 2 - 74, x, y);
       pen.stroke();
-      const angle = Math.atan2(y - startY, x - startX);
-      const arrowX = (startX + x) / 2;
-      const arrowY = (startY + y) / 2;
-      pen.fillStyle = '#49623e';
-      pen.beginPath();
-      pen.moveTo(arrowX + 8 * Math.cos(angle), arrowY + 8 * Math.sin(angle));
-      for (const side of [-1, 1]) {
-        pen.lineTo(arrowX + 7 * Math.cos(angle + side * 2.3), arrowY + 7 * Math.sin(angle + side * 2.3));
-      }
-      pen.fill();
     }
   }
 }).observe(map);

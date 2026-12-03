@@ -31,7 +31,20 @@ One discrepancy to check during the board review is the puncture event, indexed 
 | App directory | Moved code, browser assets, and tests into `web/` and updated the run and hosting instructions. |
 | Photo review and expanded route effects | Added roadside fees and rewards, a roadwork delay, a paid return ferry, and a shared card reveal. Automated coverage includes a complete match, drawing, bank recovery, and the airport canceling prepaid and earned rolls. |
 | Firefox browser testing | Playwright's Firefox smoke test passed with two isolated browser sessions. It covers lobby creation, joining, the board, a shared roll, and seat recovery after reload. The [README](README.md#test-in-firefox) documents the repeatable setup. |
+| Chrome browser testing | A two-player Playwright smoke test passed in installed Chrome. Both players joined the same room, loaded the board, and saw the same roll. |
 | Full playtest | Pending. Play complete games with two and six players. Verify map readability on phones and exercise debts, extra rolls, skipped turns, and reconnecting during a choice. |
 | Hosted playtest | Pending. Use one instance for the first scheduled test. Decide whether rooms need persistent storage before offering a longer-lived shared link. |
 
 Update this document as part of each development milestone. Record what changed, what was verified, and what remains before pushing the milestone to GitHub.
+
+## Plan for the first complete release
+
+| Phase | Work | Completion check |
+| --- | --- | --- |
+| 1. Gameplay specification | Use the photos to verify road junctions, printed effects, and the airport and resort structure. Write the browser rulebook with explicit answers for timing, fees, movement, skipped turns, and debt. List every planned board effect and card effect. | Every square and card has a defined outcome. Any ambiguous rule has a recorded browser decision. |
+| 2. Final board and deck | Build an original, full-length board with readable branches, event squares, an airport, three distinct resort routes, and a shared return. Complete the Roadside Dispatch deck and give each draw a clear reveal and journal entry. Make the route, player position, and legal action easy to find on phones. | All routes can reach home, every transfer has a visible destination, and each square and card resolves as described in the rulebook. |
+| 3. Room and match lifecycle | Make it clear who hosts, whose turn it is, and who is disconnected. Handle refreshed tabs, lost connections, duplicate commands, and abandoned turns. Add a rematch for the same party. | Two to six players can finish and start again from one invite. A retry cannot apply an action twice, and a disconnected player can reclaim their seat. |
+| 4. Balance and browser playtests | Play complete two- and six-player games. Check desktop Firefox and Chrome, narrow-screen layouts, and the impact of route prices, bonus rolls, card effects, and exact-roll finishes on match length. | Complete games in both browsers. Cover draw, debt, delay, transfer, reconnect, and winning with automated checks. Resolve defects that block play or obscure legal moves. |
+| 5. Hosted release | Deploy one instance with HTTPS for a private remote playtest. Check invites from another device and observe reconnects and restarts. Before sharing a long-lived link, decide the room lifetime and whether matches must survive a deploy. | Remote players can join and finish. The documented room lifetime and restart behavior match what players see. |
+
+The first release is complete when a group of two to six can join by link, understand their choices from the board and rulebook, play to a winner, and start a rematch. Public matchmaking and accounts can be evaluated after the private-room release.

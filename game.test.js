@@ -17,7 +17,7 @@ test('a trip pauses at forks, applies a card, and requires an exact finish', () 
   move(1, 'roll', 1);
   move(0, 'roll', 6);
   assert.equal(game.players[0].at, 'airport');
-  move(1, 'roll', 5);
+  move(1, 'roll', 6);
   move(1, 'route', 'orchard');
   assert.equal(game.phase, 'resort');
   move(0, 'resort', 'lodge');
@@ -70,4 +70,42 @@ test('two clients can join, start, reconnect, and reject a duplicate roll', asyn
   assert.equal(moved, 200);
   assert.equal((await call(path + '/action', roll, host.token))[0], 409);
   assert.deepEqual((await call(path, undefined, guest.token))[1].game, updated.game);
+});
+
+test('paid fuel and a dice booth payout resolve independently of the movement roll', () => {
+  const game = createGame([{ id: 0, name: 'River' }, { id: 1, name: 'Ash' }], max => max - 1);
+  assert.equal(play(game, 0, { type: 'fuel' }), true);
+  assert.equal(play(game, 0, { type: 'fuel' }), false);
+  assert.equal(play(game, 0, { type: 'roll' }, () => 2), true);
+  assert.equal(play(game, 0, { type: 'route', choice: 'quay' }), true);
+  assert.equal(game.phase, 'dice');
+  assert.equal(play(game, 0, { type: 'guess', choice: 7 }), false);
+  assert.equal(play(game, 0, { type: 'guess', choice: 6 }, () => 5), true);
+  assert.equal(game.players[0].cash, 350);
+  assert.equal(game.players[0].at, 'arcade');
+  assert.equal(game.die, 3);
+  assert.equal(game.phase, 'roll');
+  assert.equal(play(game, 0, { type: 'roll' }, () => 2), true);
+  assert.equal(game.players[0].at, 'airport');
+  assert.equal(game.turn, 1);
+});
+
+test('a bank passed earlier becomes a checkpoint and the shuttle charges its fare', () => {
+  const game = createGame([{ id: 0, name: 'River' }, { id: 1, name: 'Ash' }], max => max - 1);
+  const player = game.players[0];
+  play(game, 0, { type: 'roll' }, () => 4);
+  play(game, 0, { type: 'route', choice: 'orchard' });
+  assert.equal(game.phase, 'shuttle');
+  assert.equal(player.checkpoint, 'meadow');
+  assert.equal(player.cash, 300);
+  play(game, 0, { type: 'shuttle', choice: true });
+  assert.equal(player.at, 'airport');
+  assert.equal(player.cash, 225);
+  play(game, 1, { type: 'roll' }, () => 0);
+  play(game, 0, { type: 'resort', choice: 'lodge' });
+  play(game, 0, { type: 'roll' }, () => 0);
+  assert.equal(player.at, 'lodge');
+  assert.equal(player.cash, 25);
+  assert.equal(player.checkpoint, null);
+  assert.equal(game.turn, 1);
 });

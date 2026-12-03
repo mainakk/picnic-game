@@ -1,4 +1,4 @@
-import { board, resorts } from '/game.js';
+import { board, fuelPrice, resorts } from '/game.js';
 
 const byId = id => document.getElementById(id);
 const invite = new URL(location.href).searchParams.get('room');
@@ -6,6 +6,14 @@ const storageKey = code => `picnic-seat-${code}`;
 const colors = ['#9f4435', '#235e85', '#535380', '#47632e', '#88436d', '#795014'];
 const map = byId('map');
 const tiles = new Map();
+const routes = {
+  market: '#a95836', bridge: '#a95836',
+  quay: '#8b527d', arcade: '#8b527d', lantern: '#8b527d',
+  orchard: '#527346', meadow: '#527346', stand: '#527346', shuttle: '#527346', windsock: '#527346',
+  lodge: '#916524', spa: '#916524',
+  inn: '#337883', bakery: '#337883',
+  camp: '#4d6997', creek: '#4d6997', grove: '#4d6997'
+};
 let token = invite && sessionStorage.getItem(storageKey(invite));
 let room;
 let pending = false;
@@ -21,6 +29,8 @@ for (const [id, square] of Object.entries(board)) {
   const tile = element('div', square.name, ['home', 'airport', 'finish'].includes(id) ? 'square anchor' : 'square');
   tile.style.left = `${square.x}%`;
   tile.style.top = `${square.y}%`;
+  tile.style.setProperty('--route', routes[id] ?? '#536047');
+  if (square.bank) tile.classList.add('bank');
   const tokens = element('div', '', 'tokens');
   tile.append(tokens);
   map.append(tile);
@@ -36,13 +46,13 @@ new ResizeObserver(() => {
   canvas.height = height * scale;
   const pen = canvas.getContext('2d');
   pen.scale(scale, scale);
-  pen.strokeStyle = '#798967';
-  pen.lineWidth = 3;
+  pen.lineWidth = 5;
   for (const [id, from] of Object.entries(board)) {
     const destinations = id === 'airport' ? resorts : from.next;
     pen.setLineDash(id === 'airport' ? [5, 5] : []);
     for (const destination of destinations) {
       const to = board[destination];
+      pen.strokeStyle = routes[id] ?? routes[destination] ?? '#68775b';
       const x = to.x * width / 100;
       const y = to.y * height / 100;
       const startX = from.x * width / 100;
@@ -116,15 +126,27 @@ function update(next) {
   }
   const active = game.players[game.turn];
   const mine = active.id === seat;
-  const titles = { roll: 'Roll the die', route: 'Choose a route', resort: 'Choose a resort', bonus: 'Take a bonus' };
+  const titles = {
+    prepare: 'Ready to travel', roll: 'Roll the die', route: 'Choose a route',
+    resort: 'Choose a resort', bonus: 'Take a bonus', dice: 'Pick a number',
+    shuttle: 'Take the shuttle?'
+  };
   byId('turn').textContent = game.winner !== null
     ? `${game.players[game.winner].name} wins!`
     : mine ? titles[game.phase] : `${active.name}’s turn`;
   byId('die').textContent = game.die === null ? '' : `Last roll: ${game.die}`;
   byId('actions').replaceChildren();
   if (mine && game.winner === null) {
-    if (game.phase === 'roll' || game.phase === 'bonus') actionButton('Roll die', 'roll');
+    if (['prepare', 'roll', 'bonus'].includes(game.phase)) actionButton('Roll die', 'roll');
+    if (game.phase === 'prepare') actionButton(`Extra roll · ₹${fuelPrice}`, 'fuel', undefined, active.cash < fuelPrice);
     if (game.phase === 'bonus') actionButton('Take ₹50', 'cash');
+    if (game.phase === 'dice') {
+      for (let pick = 1; pick <= 6; pick++) actionButton(String(pick), 'guess', pick);
+    }
+    if (game.phase === 'shuttle') {
+      actionButton(`Fly via shuttle · ₹${board[active.at].shuttle}`, 'shuttle', true);
+      actionButton('Keep driving', 'shuttle', false);
+    }
     if (game.phase === 'route') {
       for (const id of board[active.at].next) actionButton(board[id].name, 'route', id);
     }

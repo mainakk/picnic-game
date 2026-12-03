@@ -33,9 +33,15 @@
     </section>
     <section id="match" hidden>
       <div class="layout">
-        <div class="map-scroll" tabindex="0" aria-label="Scrollable game map">
-          <div id="map"><canvas id="roads" aria-hidden="true"></canvas></div>
-        </div>
+        <section class="board-panel" aria-labelledby="map-heading">
+          <div class="map-key">
+            <h2 id="map-heading">Trip map</h2>
+            <span>Solid roads · Drive</span><span>Dashed roads · Resort transfers</span>
+          </div>
+          <div class="map-scroll" tabindex="0" aria-label="Scrollable game map">
+            <div id="map"><canvas id="roads" aria-hidden="true"></canvas></div>
+          </div>
+        </section>
         <aside class="panel">
           <h2 id="turn" aria-live="polite"></h2>
           <p id="die"></p>
@@ -43,9 +49,11 @@
           <ul id="players"></ul>
           <details>
             <summary>How to play</summary>
-            <p>Start with ₹300. A roll can pause at the crossroads so you can choose a route. Bills, rewards and cards apply where you land.</p>
-            <p>On a six, roll again or take ₹50, unless you reached the airport, missed a turn, or overshot home. If you cannot pay a bill, spend what you have and skip your next turn.</p>
-            <p>At the airport, pick a resort before rolling. The pricier resorts get you home faster. Roll the exact distance to finish.</p>
+            <p>Start with ₹300. A roll pauses at the crossroads when you have steps left. Choose a road to use those steps. Bills, rewards, and event cards apply where you land.</p>
+            <p>Before your first roll each turn, you can buy one extra roll for ₹100. On a six, roll again or take ₹50 and use any prepaid roll afterward. Reaching the airport, overshooting home, or getting delayed ends the turn and cancels extra rolls.</p>
+            <p>At the dice booth, pick one number. A separate roll pays ₹150 if it matches. At the shuttle stop, you can pay ₹75 to go straight to the airport.</p>
+            <p>Banks become checkpoints when you pass or land on them. Landing collects ₹100. If you cannot pay a bill, return to your last bank on that leg, or to home or your resort if you have no checkpoint. Emergency funds of ₹100 go toward the bill and end your turn.</p>
+            <p>At the airport, pick and pay for a resort on your next turn. The pricier resorts have shorter routes. On the way home, roll the exact distance to finish.</p>
           </details>
         </aside>
       </div>

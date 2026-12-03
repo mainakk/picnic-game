@@ -30,6 +30,7 @@ One discrepancy to check during the board review is the puncture event, indexed 
 | Expanded map and travel rules | Shipped in `44e6f70`. Added three outbound routes, directional roads, prepaid rolls, checkpoints, a dice booth, an optional shuttle, and eight original cards. Four automated tests passed. The user confirmed the updated board rendered locally. |
 | App directory | Moved code, browser assets, and tests into `web/` and updated the run and hosting instructions. |
 | Photo review and expanded route effects | Added roadside fees and rewards, a roadwork delay, a paid return ferry, and a shared card reveal. Automated coverage includes a complete match, drawing, bank recovery, and the airport canceling prepaid and earned rolls. |
+| Firefox browser testing | Playwright's Firefox smoke test passed with two isolated browser sessions. It covers lobby creation, joining, the board, a shared roll, and seat recovery after reload. The [README](README.md#test-in-firefox) documents the repeatable setup. |
 | Full playtest | Pending. Play complete games with two and six players. Verify map readability on phones and exercise debts, extra rolls, skipped turns, and reconnecting during a choice. |
 | Hosted playtest | Pending. Use one instance for the first scheduled test. Decide whether rooms need persistent storage before offering a longer-lived shared link. |
 

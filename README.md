@@ -4,7 +4,7 @@ A browser board game for 2–6 players. Choose a route to the airport, budget fo
 
 ## Run locally
 
-Requires Node.js 22 or newer. The app has no third-party packages.
+Requires Node.js 22 or newer. The game has no third-party runtime dependencies.
 
 ```sh
 npm --prefix web start
@@ -13,6 +13,17 @@ npm --prefix web start
 Open http://127.0.0.1:3000, create a room, and open its invite link in another tab or browser to join as a second player. Start the trip from the host tab. Refreshing a tab restores its seat while the room exists.
 
 Run `npm --prefix web test` to check the rules and multiplayer API.
+
+## Test in Firefox
+
+Install the development dependencies and Playwright's Firefox build once per checkout or browser version:
+
+```sh
+npm --prefix web ci
+npm --prefix web exec -- playwright install firefox
+```
+
+Run the browser smoke test with `npm --prefix web run test:browser`. It starts its own local server on port 43127 and checks room creation, joining, shared state, and seat recovery in two isolated Firefox sessions. Add `-- --headed` to watch the test in a Firefox window.
 
 ## Host a playtest
 

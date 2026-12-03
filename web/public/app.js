@@ -140,6 +140,7 @@ function update(next) {
   byId('card-text').textContent = game.lastCard?.name ?? '';
   byId('card-player').textContent = game.lastCard ? `Drawn by ${game.lastCard.player}` : '';
   byId('actions').replaceChildren();
+  if (game.winner !== null && seat === 0) actionButton('Start rematch', 'rematch');
   if (mine && game.winner === null) {
     if (['prepare', 'roll', 'bonus'].includes(game.phase)) actionButton('Roll die', 'roll');
     if (game.phase === 'prepare') actionButton(`Extra roll · ₹${fuelPrice}`, 'fuel', undefined, active.cash < fuelPrice);

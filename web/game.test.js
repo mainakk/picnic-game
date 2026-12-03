@@ -2,7 +2,25 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { spawn } from 'node:child_process';
-import { createGame, play } from './game.js';
+import { board, createGame, play, resorts } from './game.js';
+
+test('all board roads and shortcuts connect to the airport or the finish', () => {
+  function follow(id, goal, visited = new Set()) {
+    assert.ok(board[id], `Unknown square: ${id}`);
+    if (id === goal) return new Set([id]);
+    assert.ok(!visited.has(id), `Route loops at ${id}`);
+    const square = board[id];
+    const destinations = [
+      ...square.next,
+      ...(square.shuttle ? ['airport'] : []),
+      ...(square.transfer ? [square.transfer.to] : [])
+    ];
+    assert.ok(destinations.length, `${id} cannot reach ${goal}`);
+    return new Set([id, ...destinations.flatMap(to => [...follow(to, goal, new Set([...visited, id]))])]);
+  }
+  const squares = new Set([...follow('home', 'airport'), ...resorts.flatMap(id => [...follow(id, 'finish')])]);
+  assert.deepEqual(squares, new Set(Object.keys(board)));
+});
 
 test('a trip pauses at forks, applies a card, and requires an exact finish', () => {
   const game = createGame([{ id: 0, name: 'River' }, { id: 1, name: 'Ash' }], max => max - 1);
@@ -35,7 +53,7 @@ test('a trip pauses at forks, applies a card, and requires an exact finish', () 
   assert.equal(game.phase, 'finished');
 });
 
-test('two clients can join, start, reconnect, and reject a duplicate roll', async t => {
+test('two clients can play to a winner, reconnect, and start a fresh rematch', async t => {
   const child = spawn(process.execPath, ['server.js'], {
     env: { ...process.env, HOST: '127.0.0.1', PORT: '0' },
     stdio: ['ignore', 'pipe', 'inherit']
@@ -57,7 +75,7 @@ test('two clients can join, start, reconnect, and reject a duplicate roll', asyn
     });
     return [response.status, await response.json()];
   }
-  for (const path of ['/', '/app.js', '/game.js', '/style.css']) {
+  for (const path of ['/', '/app.js', '/game.js', '/style.css', '/rulebook']) {
     assert.equal((await fetch(base + path)).status, 200);
   }
   const [created, host] = await call('/api/rooms', { name: 'River' });
@@ -74,6 +92,33 @@ test('two clients can join, start, reconnect, and reject a duplicate roll', asyn
   assert.equal(moved, 200);
   assert.equal((await call(path + '/action', roll, host.token))[0], 409);
   assert.deepEqual((await call(path, undefined, guest.token))[1].game, updated.game);
+
+  let current = updated;
+  const actions = {
+    prepare: { type: 'roll' },
+    roll: { type: 'roll' },
+    route: { type: 'route', choice: 'orchard' },
+    resort: { type: 'resort', choice: 'camp' },
+    bonus: { type: 'roll' },
+    draw: { type: 'draw' },
+    shuttle: { type: 'shuttle', choice: true }
+  };
+  for (let step = 0; step < 500 && current.game.winner === null; step++) {
+    const action = actions[current.game.phase];
+    assert.ok(action, `Missing action for ${current.game.phase}`);
+    const token = current.game.turn === 0 ? host.token : guest.token;
+    const [status, next] = await call(path + '/action', { ...action, version: current.version }, token);
+    assert.equal(status, 200);
+    current = next;
+  }
+  assert.notEqual(current.game.winner, null);
+  const rematch = { type: 'rematch', version: current.version };
+  assert.equal((await call(path + '/action', rematch, guest.token))[0], 400);
+  const [rematched, fresh] = await call(path + '/action', rematch, host.token);
+  assert.equal(rematched, 200);
+  assert.equal(fresh.game.winner, null);
+  assert.deepEqual(fresh.game.players.map(player => [player.at, player.cash]), [['home', 300], ['home', 300]]);
+  assert.equal((await call(path, undefined, guest.token))[1].seat, guest.seat);
 });
 
 test('paid fuel and a dice booth payout resolve independently of the movement roll', () => {

@@ -32,3 +32,4 @@ Set the Node web service's root directory to `web` and run `npm start` with `HOS
 The original board and rules references remain in the repository. The playable prototype uses its own board, event deck, and simplified rules.
 
 See [Development](DEVELOPMENT.md) for the reference hierarchy, design decisions, and milestone progress.
+See the [browser rulebook](web/RULEBOOK.md) for the current turn order, board squares, and card effects.

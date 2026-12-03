@@ -9,6 +9,7 @@ const files = new Map([
   ['/', ['public/index.html', 'text/html']],
   ['/app.js', ['public/app.js', 'text/javascript']],
   ['/style.css', ['public/style.css', 'text/css']],
+  ['/rulebook', ['RULEBOOK.md', 'text/plain']],
   ['/game.js', ['game.js', 'text/javascript']]
 ]);
 
@@ -80,7 +81,9 @@ const server = createServer(async (request, response) => {
     if (request.method === 'GET' && !match[2]) return json(response, 200, snapshot(room, seat));
     if (request.method !== 'POST' || match[2] !== 'action') return json(response, 405, { error: 'Method not allowed.' });
     if (input.version !== room.version) return json(response, 409, { ...snapshot(room, seat), error: 'The room changed. Try again.' });
-    if (input.type === 'start' && !room.game && seat.id === 0 && room.seats.length >= 2) {
+    const canStart = input.type === 'start' && !room.game && room.seats.length >= 2;
+    const canRematch = input.type === 'rematch' && room.game?.phase === 'finished';
+    if (seat.id === 0 && (canStart || canRematch)) {
       room.game = createGame(room.seats, randomInt);
     } else if (!room.game || !play(room.game, seat.id, input, randomInt)) {
       return json(response, 400, { error: 'That move is unavailable.' });

@@ -32,6 +32,8 @@ One discrepancy to check during the board review is the puncture event, indexed 
 | Photo review and expanded route effects | Added roadside fees and rewards, a roadwork delay, a paid return ferry, and a shared card reveal. Automated coverage includes a complete match, drawing, bank recovery, and the airport canceling prepaid and earned rolls. |
 | Firefox browser testing | Playwright's Firefox smoke test passed with two isolated browser sessions. It covers lobby creation, joining, the board, a shared roll, and seat recovery after reload. The [README](README.md#test-in-firefox) documents the repeatable setup. |
 | Chrome browser testing | A two-player Playwright smoke test passed in installed Chrome. Both players joined the same room, loaded the board, and saw the same roll. |
+| Browser rulebook | Documented each current square, all eight card effects, and the browser decisions for turn order, debts, transfers, and extra rolls. The rules panel links to the [full rulebook](web/RULEBOOK.md). |
+| Same-room rematch | The host can start a fresh match after a win. The API test plays through to a winner and verifies that the rematch resets the game and keeps both seats. |
 | Full playtest | Pending. Play complete games with two and six players. Verify map readability on phones and exercise debts, extra rolls, skipped turns, and reconnecting during a choice. |
 | Hosted playtest | Pending. Use one instance for the first scheduled test. Decide whether rooms need persistent storage before offering a longer-lived shared link. |
 

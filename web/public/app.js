@@ -30,7 +30,7 @@ for (const [id, square] of Object.entries(board)) {
   const tile = element('div', '', ['home', 'airport', 'finish'].includes(id) ? 'square anchor' : 'square');
   tile.style.gridColumn = square.col;
   tile.style.gridRow = square.row;
-  tile.style.setProperty('--route', routes[square.route ?? id] ?? '#536047');
+  tile.style.setProperty('--route', routes[id] ?? '#536047');
   if (square.bank) tile.classList.add('bank');
   const tokens = element('div', '', 'tokens');
   tile.append(element('span', name, 'square-name'));
@@ -38,9 +38,9 @@ for (const [id, square] of Object.entries(board)) {
   tile.append(tokens);
   for (const id of square.next) {
     const next = board[id];
-    const direction = next.col > square.col ? 'east' : next.col < square.col ? 'west'
-      : next.row > square.row ? 'south' : 'north';
-    const arrow = element('span', '›', `road-arrow ${direction}`);
+    const direction = next.col > square.col ? ['east', '›'] : next.col < square.col ? ['west', '‹']
+      : next.row > square.row ? ['south', '⌄'] : ['north', '⌃'];
+    const arrow = element('span', direction[1], `road-arrow ${direction[0]}`);
     arrow.setAttribute('aria-hidden', 'true');
     tile.append(arrow);
   }
@@ -73,13 +73,7 @@ new ResizeObserver(() => {
       const [x, y] = center(destination);
       pen.beginPath();
       pen.moveTo(startX, startY);
-      if (id === 'airport') {
-        pen.bezierCurveTo(startX, startY - 140, x - 100, y, x, y);
-      } else if (id === 'ferry') {
-        pen.bezierCurveTo(startX + 170, startY - 70, x + 170, y + 90, x, y);
-      } else {
-        pen.quadraticCurveTo((startX + x) / 2 - 20, (startY + y) / 2 + 30, x, y);
-      }
+      pen.quadraticCurveTo((startX + x) / 2 + 72, (startY + y) / 2 - 74, x, y);
       pen.stroke();
     }
   }

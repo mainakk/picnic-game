@@ -1,5 +1,16 @@
 # Picnic development
 
+## Handoff
+
+The playable browser version on `main` uses the tested square-track board from `3f205a5`. It supports private rooms for two to six people, card draws, an exact-roll finish, and same-room rematches. Run `npm --prefix web start` from the repository root. The [README](README.md) covers tests and hosting.
+
+The project owner's requested end state is a browser version of the physical board, including its route geometry. The playable browser adaptation has different paths, tile counts, and square effects. Its [rulebook](web/RULEBOOK.md) documents the playable build. The original photos and reconstructions described below are the reference material for any future fidelity work.
+
+- **Board and rules.** The physical board's exact route geometry, tile sequence, and full rules are unfinished. The photos are the primary evidence. Rules the photos cannot establish need a documented interpretation because the downloaded rule sheet is for a similar game.
+- **Layout draft.** Commit `5da18be` preserves an alternate perimeter layout with longer resort lanes and a shared Home landmark. It was reverted from the playable build. Its movement test still expects the shorter route and fails after the first Lodge roll. The draft's route lengths and rulebook were never reconciled.
+- **Playtesting.** The API test completes a six-player match and rematch. Firefox and Chrome smoke tests exercise two players, including a phone-width guest view. Full browser matches with real groups, balance tuning, and an end-to-end away-player timeout test remain open.
+- **Hosting.** [render.yaml](render.yaml) prepares a single-instance Render playtest. No live service was deployed. Cross-device verification and restart recovery are open. Rooms currently live in memory and reset on restart.
+
 ## Reference hierarchy
 
 1. [Full board](original/full.jpg), [left board](original/left.jpg), and [right board](original/right.jpg) are photographs of the physical game. Use them first to check layout, connections, labels, and printed effects. Where a printed effect conflicts with the secondary rules, follow the board as evidence of the physical game's behavior.

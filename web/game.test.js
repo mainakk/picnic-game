@@ -13,18 +13,22 @@ test('a trip pauses at forks, applies a card, and requires an exact finish', () 
   assert.equal(game.remaining, 2);
   assert.equal(move(0, 'route', 'market'), true);
   assert.equal(game.players[0].at, 'bridge');
+  assert.equal(game.phase, 'draw');
+  assert.equal(move(1, 'draw'), false);
+  assert.equal(move(0, 'draw'), true);
+  assert.equal(game.lastCard.player, 'River');
   assert.equal(game.players[0].cash, 400);
   move(1, 'roll', 1);
   move(0, 'roll', 6);
   assert.equal(game.players[0].at, 'airport');
   move(1, 'roll', 6);
   move(1, 'route', 'orchard');
+  move(1, 'cash');
   assert.equal(game.phase, 'resort');
   move(0, 'resort', 'lodge');
   assert.equal(game.players[0].cash, 200);
   move(0, 'roll', 6);
   assert.equal(game.players[0].at, 'lodge');
-  move(1, 'resort', 'camp');
   move(1, 'roll', 1);
   move(0, 'roll', 4);
   assert.equal(game.winner, 0);
@@ -85,8 +89,52 @@ test('paid fuel and a dice booth payout resolve independently of the movement ro
   assert.equal(game.players[0].at, 'arcade');
   assert.equal(game.die, 3);
   assert.equal(game.phase, 'roll');
-  assert.equal(play(game, 0, { type: 'roll' }, () => 2), true);
+  assert.equal(play(game, 0, { type: 'roll' }, () => 3), true);
   assert.equal(game.players[0].at, 'airport');
+  assert.equal(game.turn, 1);
+});
+
+test('an unpaid roadside bill sends a traveler back to the bank and clears prepaid fuel', () => {
+  const game = createGame([{ id: 0, name: 'River' }, { id: 1, name: 'Ash' }], max => max - 1);
+  const player = game.players[0];
+  player.cash = 150;
+  play(game, 0, { type: 'fuel' });
+  play(game, 0, { type: 'roll' }, () => 5);
+  play(game, 0, { type: 'route', choice: 'orchard' });
+  assert.equal(game.phase, 'bonus');
+  play(game, 0, { type: 'roll' }, () => 0);
+  assert.equal(player.at, 'meadow');
+  assert.equal(player.cash, 75);
+  assert.equal(game.prepaid, false);
+  assert.equal(game.turn, 1);
+});
+
+test('the airport cancels paid and earned extra rolls', () => {
+  const game = createGame([{ id: 0, name: 'River' }, { id: 1, name: 'Ash' }], max => max - 1);
+  play(game, 0, { type: 'fuel' });
+  play(game, 0, { type: 'roll' }, () => 5);
+  play(game, 0, { type: 'route', choice: 'market' });
+  assert.equal(game.players[0].at, 'airport');
+  assert.equal(game.prepaid, false);
+  assert.equal(game.remaining, 0);
+  assert.equal(game.turn, 1);
+  play(game, 1, { type: 'roll' }, () => 0);
+  assert.equal(game.phase, 'resort');
+});
+
+test('the return ferry charges the fare and skips the overlook without another roll', () => {
+  const game = createGame([{ id: 0, name: 'River' }, { id: 1, name: 'Ash' }], max => max - 1);
+  const player = game.players[0];
+  play(game, 0, { type: 'roll' }, () => 5);
+  play(game, 0, { type: 'route', choice: 'market' });
+  play(game, 1, { type: 'roll' }, () => 0);
+  play(game, 0, { type: 'resort', choice: 'inn' });
+  play(game, 0, { type: 'roll' }, () => 1);
+  assert.equal(game.phase, 'transfer');
+  assert.equal(play(game, 0, { type: 'transfer', choice: true }), true);
+  assert.equal(player.cash, 125);
+  assert.equal(player.at, 'picnic');
+  assert.equal(game.die, 2);
   assert.equal(game.turn, 1);
 });
 

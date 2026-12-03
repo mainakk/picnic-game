@@ -8,11 +8,11 @@ const map = byId('map');
 const tiles = new Map();
 const routes = {
   market: '#a95836', bridge: '#a95836',
-  quay: '#8b527d', arcade: '#8b527d', lantern: '#8b527d',
-  orchard: '#527346', meadow: '#527346', stand: '#527346', shuttle: '#527346', windsock: '#527346',
+  quay: '#8b527d', arcade: '#8b527d', lantern: '#8b527d', streetFair: '#8b527d',
+  orchard: '#527346', meadow: '#527346', stand: '#527346', shuttle: '#527346', windsock: '#527346', service: '#527346',
   lodge: '#916524', spa: '#916524',
-  inn: '#337883', bakery: '#337883',
-  camp: '#4d6997', creek: '#4d6997', grove: '#4d6997'
+  inn: '#337883', bakery: '#337883', ferry: '#337883',
+  camp: '#4d6997', creek: '#4d6997', grove: '#4d6997', roadwork: '#4d6997'
 };
 let token = invite && sessionStorage.getItem(storageKey(invite));
 let room;
@@ -48,9 +48,10 @@ new ResizeObserver(() => {
   pen.scale(scale, scale);
   pen.lineWidth = 5;
   for (const [id, from] of Object.entries(board)) {
-    const destinations = id === 'airport' ? resorts : from.next;
-    pen.setLineDash(id === 'airport' ? [5, 5] : []);
+    const shortcut = from.transfer?.to ?? (from.shuttle ? 'airport' : null);
+    const destinations = id === 'airport' ? resorts : shortcut ? [...from.next, shortcut] : from.next;
     for (const destination of destinations) {
+      pen.setLineDash(id === 'airport' || destination === shortcut ? [5, 5] : []);
       const to = board[destination];
       pen.strokeStyle = routes[id] ?? routes[destination] ?? '#68775b';
       const x = to.x * width / 100;
@@ -129,23 +130,31 @@ function update(next) {
   const titles = {
     prepare: 'Ready to travel', roll: 'Roll the die', route: 'Choose a route',
     resort: 'Choose a resort', bonus: 'Take a bonus', dice: 'Pick a number',
-    shuttle: 'Take the shuttle?'
+    shuttle: 'Take the shuttle?', transfer: 'Catch the ferry?', draw: 'Draw a dispatch'
   };
   byId('turn').textContent = game.winner !== null
     ? `${game.players[game.winner].name} wins!`
     : mine ? titles[game.phase] : `${active.name}’s turn`;
   byId('die').textContent = game.die === null ? '' : `Last roll: ${game.die}`;
+  byId('event-card').hidden = !game.lastCard;
+  byId('card-text').textContent = game.lastCard?.name ?? '';
+  byId('card-player').textContent = game.lastCard ? `Drawn by ${game.lastCard.player}` : '';
   byId('actions').replaceChildren();
   if (mine && game.winner === null) {
     if (['prepare', 'roll', 'bonus'].includes(game.phase)) actionButton('Roll die', 'roll');
     if (game.phase === 'prepare') actionButton(`Extra roll · ₹${fuelPrice}`, 'fuel', undefined, active.cash < fuelPrice);
     if (game.phase === 'bonus') actionButton('Take ₹50', 'cash');
+    if (game.phase === 'draw') actionButton('Draw card', 'draw');
     if (game.phase === 'dice') {
       for (let pick = 1; pick <= 6; pick++) actionButton(String(pick), 'guess', pick);
     }
     if (game.phase === 'shuttle') {
-      actionButton(`Fly via shuttle · ₹${board[active.at].shuttle}`, 'shuttle', true);
+      actionButton(`Airport shuttle · ₹${board[active.at].shuttle}`, 'shuttle', true);
       actionButton('Keep driving', 'shuttle', false);
+    }
+    if (game.phase === 'transfer') {
+      actionButton(`Take ferry · ₹${board[active.at].transfer.price}`, 'transfer', true);
+      actionButton('Keep driving', 'transfer', false);
     }
     if (game.phase === 'route') {
       for (const id of board[active.at].next) actionButton(board[id].name, 'route', id);

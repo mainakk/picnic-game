@@ -5,20 +5,24 @@ export const board = {
   bridge: { name: 'Draw a card', x: 52, y: 27, card: true, next: ['airport'] },
   quay: { name: 'Quay', x: 12, y: 40, next: ['arcade'] },
   arcade: { name: 'Dice booth · ₹150 prize', x: 24, y: 22, prize: 150, next: ['lantern'] },
-  lantern: { name: 'Lantern lane', x: 41, y: 19, next: ['bridge'] },
+  lantern: { name: 'Lantern lane', x: 40, y: 18, next: ['streetFair'] },
+  streetFair: { name: 'Street fair · +₹75', x: 51, y: 12, cash: 75, next: ['bridge'] },
   orchard: { name: 'Orchard · +₹50', x: 20, y: 72, cash: 50, next: ['meadow'] },
   meadow: { name: 'Meadow bank · +₹100', x: 34, y: 81, bank: 100, next: ['stand'] },
   stand: { name: 'Farm stand · +₹50', x: 44, y: 66, cash: 50, next: ['shuttle'] },
   shuttle: { name: 'Shuttle · ₹75', x: 54, y: 52, shuttle: 75, next: ['windsock'] },
-  windsock: { name: 'Windsock lane', x: 64, y: 64, next: ['airport'] },
+  windsock: { name: 'Windsock lane', x: 64, y: 64, next: ['service'] },
+  service: { name: 'Service stop · −₹75', x: 65, y: 54, cash: -75, next: ['airport'] },
   airport: { name: 'Airport', x: 67, y: 43, next: [] },
   lodge: { name: 'Lodge · ₹200', x: 79, y: 25, fare: 200, next: ['spa'] },
   spa: { name: 'Spa · −₹100', x: 91, y: 43, cash: -100, next: ['picnic'] },
   inn: { name: 'Inn · ₹100', x: 76, y: 56, fare: 100, next: ['bakery'] },
-  bakery: { name: 'Bakery · −₹50', x: 78, y: 70, cash: -50, next: ['overlook'] },
+  bakery: { name: 'Bakery · −₹50', x: 78, y: 70, cash: -50, next: ['ferry'] },
+  ferry: { name: 'Ferry · ₹75', x: 90, y: 76, transfer: { price: 75, to: 'picnic' }, next: ['overlook'] },
   camp: { name: 'Campsite · free', x: 59, y: 83, fare: 0, next: ['creek'] },
   creek: { name: 'Creek bank · +₹100', x: 74, y: 91, bank: 100, next: ['grove'] },
-  grove: { name: 'Draw a card', x: 89, y: 87, card: true, next: ['overlook'] },
+  grove: { name: 'Draw a card', x: 88, y: 91, card: true, next: ['roadwork'] },
+  roadwork: { name: 'Roadwork · skip a turn', x: 94, y: 81, delay: true, next: ['overlook'] },
   overlook: { name: 'Overlook', x: 91, y: 64, next: ['picnic'] },
   picnic: { name: 'Picnic stop', x: 61, y: 11, next: ['trail'] },
   trail: { name: 'Trailhead', x: 32, y: 11, next: ['finish'] },
@@ -47,7 +51,7 @@ export function createGame(players, randomInt) {
   return {
     players: players.map(({ id, name }) => ({ id, name, at: 'home', cash: 300, skip: false })),
     turn: 0, phase: 'prepare', remaining: 0, die: null, winner: null, cards,
-    prepaid: false,
+    prepaid: false, lastCard: null,
     log: [`The trip begins. ${players[0].name} goes first.`]
   };
 }
@@ -121,15 +125,11 @@ function walk(game, player, firstStep) {
   const square = board[player.at];
   game.log.unshift(`${player.name} reaches ${square.name.split(' · ')[0]}.`);
   if ((square.cash || square.bank) && !settleCash(game, player, square.cash ?? square.bank)) return;
-  if (square.card) {
-    const card = game.cards.shift();
-    game.cards.push(card);
-    game.log.unshift(card.name);
-    if (card.cash && !settleCash(game, player, card.cash)) return;
-    if (card.skip) player.skip = true;
-  }
-  if (square.prize) game.phase = 'dice';
+  if (square.delay) player.skip = true;
+  if (square.card) game.phase = 'draw';
+  else if (square.prize) game.phase = 'dice';
   else if (square.shuttle && player.cash >= square.shuttle) game.phase = 'shuttle';
+  else if (square.transfer && player.cash >= square.transfer.price) game.phase = 'transfer';
   else afterLanding(game, player);
 }
 
@@ -159,6 +159,13 @@ export function play(game, seat, action, randomInt) {
     settleCash(game, player, -fuelPrice);
     game.prepaid = true;
     game.phase = 'roll';
+  } else if (game.phase === 'draw' && type === 'draw') {
+    const card = game.cards.shift();
+    game.cards.push(card);
+    game.lastCard = { ...card, player: player.name };
+    game.log.unshift(card.name);
+    if (card.skip) player.skip = true;
+    if (!card.cash || settleCash(game, player, card.cash)) afterLanding(game, player);
   } else if (game.phase === 'dice' && type === 'guess' && Number.isInteger(choice) && choice >= 1 && choice <= 6) {
     const result = 1 + randomInt(6);
     game.log.unshift(`${player.name} picks ${choice}. The booth rolls ${result}.`);
@@ -169,6 +176,14 @@ export function play(game, seat, action, randomInt) {
       settleCash(game, player, -board[player.at].shuttle);
       player.at = 'airport';
       game.log.unshift(`${player.name} takes the shuttle to the airport.`);
+    }
+    afterLanding(game, player);
+  } else if (game.phase === 'transfer' && type === 'transfer' && typeof choice === 'boolean') {
+    if (choice) {
+      const { price, to } = board[player.at].transfer;
+      settleCash(game, player, -price);
+      player.at = to;
+      game.log.unshift(`${player.name} takes the ferry to the picnic stop.`);
     }
     afterLanding(game, player);
   } else if (['prepare', 'roll', 'bonus'].includes(game.phase) && type === 'roll') {

@@ -36,7 +36,7 @@
         <section class="board-panel" aria-labelledby="map-heading">
           <div class="map-key">
             <h2 id="map-heading">Trip map</h2>
-            <span>Solid roads · Drive</span><span>Dashed roads · Resort transfers</span>
+            <span>Solid roads · Drive</span><span>Dashed roads · Transfers and shortcuts</span>
           </div>
           <div class="map-scroll" tabindex="0" aria-label="Scrollable game map">
             <div id="map"><canvas id="roads" aria-hidden="true"></canvas></div>
@@ -46,14 +46,19 @@
           <h2 id="turn" aria-live="polite"></h2>
           <p id="die"></p>
           <div id="actions"></div>
+          <section id="event-card" class="event-card" aria-live="polite" hidden>
+            <h3>Roadside dispatch</h3>
+            <p id="card-text"></p>
+            <p id="card-player"></p>
+          </section>
           <ul id="players"></ul>
           <details>
             <summary>How to play</summary>
-            <p>Start with ₹300. A roll pauses at the crossroads when you have steps left. Choose a road to use those steps. Bills, rewards, and event cards apply where you land.</p>
+            <p>Start with ₹300. A roll pauses at the crossroads when you have steps left. Choose a road to use those steps. Bills and rewards apply where you land. On a card square, draw a Roadside Dispatch to resolve its effect.</p>
             <p>Before your first roll each turn, you can buy one extra roll for ₹100. On a six, roll again or take ₹50 and use any prepaid roll afterward. Reaching the airport, overshooting home, or getting delayed ends the turn and cancels extra rolls.</p>
             <p>At the dice booth, pick one number. A separate roll pays ₹150 if it matches. At the shuttle stop, you can pay ₹75 to go straight to the airport.</p>
             <p>Banks become checkpoints when you pass or land on them. Landing collects ₹100. If you cannot pay a bill, return to your last bank on that leg, or to home or your resort if you have no checkpoint. Emergency funds of ₹100 go toward the bill and end your turn.</p>
-            <p>At the airport, pick and pay for a resort on your next turn. The pricier resorts have shorter routes. On the way home, roll the exact distance to finish.</p>
+            <p>At the airport, pick and pay for a resort on your next turn. The pricier resorts have shorter routes. Roadwork costs your next turn. The ferry skips the overlook for ₹75. Roll the exact distance to reach home.</p>
           </details>
         </aside>
       </div>

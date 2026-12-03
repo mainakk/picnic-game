@@ -1,0 +1,41 @@
+:root {
+  color-scheme: light;
+  background: #f4eedf;
+  color: #263622;
+  font-family: system-ui, sans-serif;
+  --green: #294c38;
+  --line: #cfc8b1;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { max-width: 1260px; margin: auto; padding: clamp(18px, 4vw, 50px); }
+header { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.subtitle { text-transform: uppercase; letter-spacing: .18em; font-size: .8rem; margin: 0; }
+h1, h2 { font-family: Georgia, serif; font-weight: normal; }
+h1 { font-size: clamp(3rem, 9vw, 6rem); line-height: .95; margin: 8px 0; }
+h2 { margin: 0 0 10px; }
+[hidden] { display: none !important; }
+.panel { background: #fffaf0; border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+#entry, #lobby { max-width: 520px; }
+label { display: block; margin-bottom: 6px; }
+input, button { font: inherit; border-radius: 8px; padding: 9px 12px; margin: 2px 0; }
+input { border: 1px solid #877f67; max-width: 100%; }
+button { border: 1px solid var(--green); background: var(--green); color: white; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid #cb812c; outline-offset: 2px; }
+#invite { width: 100%; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, 280px); gap: 16px; align-items: start; }
+.map-scroll { overflow: auto; border: 1px solid var(--line); border-radius: 16px; }
+#map { position: relative; min-width: 690px; height: 510px; background: #e0e7d2; }
+#roads { position: absolute; width: 100%; height: 100%; }
+.square { position: absolute; transform: translate(-50%, -50%); text-align: center; font-size: .73rem; font-weight: 650; background: #fffdf5; border: 1px solid #9ca98b; border-radius: 9px; padding: 5px; max-width: 95px; min-width: 44px; }
+.anchor { background: #fff0c9; border-color: #b17d36; }
+.tokens { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.token { display: inline-grid; place-items: center; width: 19px; height: 19px; border-radius: 50%; color: white; font-size: .68rem; font-weight: bold; flex: none; }
+#players { padding: 0; list-style: none; }
+#players li { display: flex; gap: 7px; align-items: center; margin: 9px 0; overflow-wrap: anywhere; }
+#actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.journal { margin-top: 16px; }
+.journal ol { margin-bottom: 0; max-height: 10rem; overflow: auto; }
+summary { cursor: pointer; }
+@media (max-width: 920px) { .layout { grid-template-columns: 1fr; } .map-scroll { grid-row: 2; } }

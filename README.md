@@ -1,0 +1,21 @@
+# Picnic · The long way home
+
+A browser board game for 2–6 players. Choose a route to the airport, budget for a resort, and race to get home.
+
+## Run locally
+
+Requires Node.js 22 or newer. The app has no third-party packages.
+
+```sh
+npm start
+```
+
+Open http://127.0.0.1:3000, create a room, and open its invite link in another tab or browser to join as a second player. Start the trip from the host tab. Refreshing a tab restores its seat while the room exists.
+
+Run `npm test` to check the rules and multiplayer API.
+
+## Host a playtest
+
+Run `npm start` on a Node web service with `HOST=0.0.0.0` and its assigned `PORT`. Send players the invite URL from that service. Use a single instance. Rooms expire after 12 hours without a move or join and are cleared when the server restarts.
+
+The original board and rules references remain in the repository. The playable prototype uses its own board, event deck, and simplified rules.

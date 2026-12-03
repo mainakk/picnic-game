@@ -1,0 +1,215 @@
+import { board, resorts } from '/game.js';
+
+const byId = id => document.getElementById(id);
+const invite = new URL(location.href).searchParams.get('room');
+const storageKey = code => `picnic-seat-${code}`;
+const colors = ['#9f4435', '#235e85', '#535380', '#47632e', '#88436d', '#795014'];
+const map = byId('map');
+const tiles = new Map();
+let token = invite && sessionStorage.getItem(storageKey(invite));
+let room;
+let pending = false;
+
+function element(tag, content, className) {
+  const node = document.createElement(tag);
+  if (content) node.textContent = content;
+  if (className) node.className = className;
+  return node;
+}
+
+for (const [id, square] of Object.entries(board)) {
+  const tile = element('div', square.name, ['home', 'airport', 'finish'].includes(id) ? 'square anchor' : 'square');
+  tile.style.left = `${square.x}%`;
+  tile.style.top = `${square.y}%`;
+  const tokens = element('div', '', 'tokens');
+  tile.append(tokens);
+  map.append(tile);
+  tiles.set(id, tokens);
+}
+
+new ResizeObserver(() => {
+  const canvas = byId('roads');
+  const width = map.clientWidth;
+  const height = map.clientHeight;
+  const scale = devicePixelRatio;
+  canvas.width = width * scale;
+  canvas.height = height * scale;
+  const pen = canvas.getContext('2d');
+  pen.scale(scale, scale);
+  pen.strokeStyle = '#798967';
+  pen.lineWidth = 3;
+  for (const [id, from] of Object.entries(board)) {
+    const destinations = id === 'airport' ? resorts : from.next;
+    pen.setLineDash(id === 'airport' ? [5, 5] : []);
+    for (const destination of destinations) {
+      const to = board[destination];
+      const x = to.x * width / 100;
+      const y = to.y * height / 100;
+      const startX = from.x * width / 100;
+      const startY = from.y * height / 100;
+      pen.beginPath();
+      pen.moveTo(startX, startY);
+      pen.lineTo(x, y);
+      pen.stroke();
+      const angle = Math.atan2(y - startY, x - startX);
+      const arrowX = (startX + x) / 2;
+      const arrowY = (startY + y) / 2;
+      pen.fillStyle = '#49623e';
+      pen.beginPath();
+      pen.moveTo(arrowX + 8 * Math.cos(angle), arrowY + 8 * Math.sin(angle));
+      for (const side of [-1, 1]) {
+        pen.lineTo(arrowX + 7 * Math.cos(angle + side * 2.3), arrowY + 7 * Math.sin(angle + side * 2.3));
+      }
+      pen.fill();
+    }
+  }
+}).observe(map);
+
+async function request(path, input) {
+  const response = await fetch(path, {
+    method: input ? 'POST' : 'GET',
+    headers: {
+      ...(input && { 'Content-Type': 'application/json' }),
+      ...(token && { Authorization: `Bearer ${token}` })
+    },
+    body: input && JSON.stringify(input)
+  });
+  const result = await response.json();
+  if (result.error) {
+    if (result.game !== undefined) update(result);
+    const error = new Error(result.error);
+    error.status = response.status;
+    throw error;
+  }
+  return result;
+}
+
+function marker(player) {
+  const token = element('span', String(player.id + 1), 'token');
+  token.style.background = colors[player.id];
+  token.title = player.name;
+  token.setAttribute('aria-label', player.name);
+  return token;
+}
+
+function actionButton(label, type, choice, disabled = false) {
+  const button = element('button', label);
+  button.disabled = disabled;
+  button.onclick = () => act(type, choice);
+  byId('actions').append(button);
+}
+
+function update(next) {
+  if (room && next.version < room.version) return;
+  if (room?.version === next.version) return;
+  room = next;
+  const { game, players, seat, code } = room;
+  byId('entry').hidden = true;
+  byId('lobby').hidden = Boolean(game);
+  byId('match').hidden = !game;
+  if (!game) {
+    byId('invite').value = `${location.origin}/?room=${code}`;
+    byId('members').replaceChildren(...players.map(player => element('li', player.name)));
+    byId('start').hidden = seat !== 0;
+    byId('start').disabled = players.length < 2;
+    return;
+  }
+  const active = game.players[game.turn];
+  const mine = active.id === seat;
+  const titles = { roll: 'Roll the die', route: 'Choose a route', resort: 'Choose a resort', bonus: 'Take a bonus' };
+  byId('turn').textContent = game.winner !== null
+    ? `${game.players[game.winner].name} wins!`
+    : mine ? titles[game.phase] : `${active.name}’s turn`;
+  byId('die').textContent = game.die === null ? '' : `Last roll: ${game.die}`;
+  byId('actions').replaceChildren();
+  if (mine && game.winner === null) {
+    if (game.phase === 'roll' || game.phase === 'bonus') actionButton('Roll die', 'roll');
+    if (game.phase === 'bonus') actionButton('Take ₹50', 'cash');
+    if (game.phase === 'route') {
+      for (const id of board[active.at].next) actionButton(board[id].name, 'route', id);
+    }
+    if (game.phase === 'resort') {
+      for (const id of resorts) actionButton(board[id].name, 'resort', id, active.cash < board[id].fare);
+    }
+  }
+  for (const stack of tiles.values()) stack.replaceChildren();
+  byId('players').replaceChildren(...game.players.map(player => {
+    tiles.get(player.at).append(marker(player));
+    const item = element('li');
+    item.append(marker(player), document.createTextNode(
+      `${player.name}${player.id === seat ? ' (you)' : ''} · ₹${player.cash} · ${board[player.at].name.split(' · ')[0]}`
+    ));
+    return item;
+  }));
+  byId('log').replaceChildren(...game.log.map(line => element('li', line)));
+}
+
+async function act(type, choice) {
+  if (pending) return;
+  pending = true;
+  byId('status').textContent = '';
+  try {
+    update(await request(`/api/rooms/${room.code}/action`, { type, choice, version: room.version }));
+  } catch (error) {
+    byId('status').textContent = error.message;
+  } finally {
+    pending = false;
+  }
+}
+
+async function refresh() {
+  try {
+    if (token && !pending) {
+      const next = await request(`/api/rooms/${invite ?? room.code}`);
+      update(next);
+      if (byId('status').dataset.connection) byId('status').textContent = '';
+      delete byId('status').dataset.connection;
+    }
+  } catch (error) {
+    if (error.status === 401 || error.status === 404) {
+      sessionStorage.removeItem(storageKey(invite ?? room.code));
+      token = null;
+      room = null;
+      byId('lobby').hidden = byId('match').hidden = true;
+      byId('entry').hidden = false;
+    } else {
+      byId('status').dataset.connection = 'retry';
+    }
+    byId('status').textContent = error.message;
+  } finally {
+    setTimeout(refresh, 1000);
+  }
+}
+
+if (invite) {
+  byId('entry-title').textContent = 'Join the trip';
+  byId('join-button').textContent = 'Join room';
+}
+byId('join').onsubmit = async event => {
+  event.preventDefault();
+  byId('join-button').disabled = true;
+  try {
+    const path = invite ? `/api/rooms/${encodeURIComponent(invite)}/join` : '/api/rooms';
+    const result = await request(path, { name: byId('name').value });
+    token = result.token;
+    sessionStorage.setItem(storageKey(result.code), token);
+    history.replaceState(null, '', `/?room=${result.code}`);
+    byId('status').textContent = '';
+    update(result);
+  } catch (error) {
+    byId('status').textContent = error.message;
+  } finally {
+    byId('join-button').disabled = false;
+  }
+};
+byId('start').onclick = () => act('start');
+byId('copy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(byId('invite').value);
+    byId('status').textContent = 'Invite link copied.';
+  } catch {
+    byId('invite').select();
+    byId('status').textContent = 'Copy the selected invite link.';
+  }
+};
+refresh();

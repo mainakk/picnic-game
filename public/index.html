@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Picnic · The long way home</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="subtitle">The long way home</p>
+      <h1>Picnic</h1>
+    </header>
+    <p id="status" role="status"></p>
+    <section id="entry" class="panel">
+      <h2 id="entry-title">Plan a trip</h2>
+      <p>Take a road trip with 2–6 friends and race to get home first.</p>
+      <form id="join">
+        <label for="name">Your name</label>
+        <input id="name" name="name" maxlength="24" required autocomplete="nickname">
+        <button id="join-button">Create room</button>
+      </form>
+    </section>
+    <section id="lobby" class="panel" hidden>
+      <h2>Travel party</h2>
+      <p>Share this link to invite friends.</p>
+      <input id="invite" readonly aria-label="Invite link">
+      <button id="copy">Copy link</button>
+      <ol id="members"></ol>
+      <button id="start">Start trip</button>
+    </section>
+    <section id="match" hidden>
+      <div class="layout">
+        <div class="map-scroll" tabindex="0" aria-label="Scrollable game map">
+          <div id="map"><canvas id="roads" aria-hidden="true"></canvas></div>
+        </div>
+        <aside class="panel">
+          <h2 id="turn" aria-live="polite"></h2>
+          <p id="die"></p>
+          <div id="actions"></div>
+          <ul id="players"></ul>
+          <details>
+            <summary>How to play</summary>
+            <p>Start with ₹300. A roll can pause at the crossroads so you can choose a route. Bills, rewards and cards apply where you land.</p>
+            <p>On a six, roll again or take ₹50, unless you reached the airport, missed a turn, or overshot home. If you cannot pay a bill, spend what you have and skip your next turn.</p>
+            <p>At the airport, pick a resort before rolling. The pricier resorts get you home faster. Roll the exact distance to finish.</p>
+          </details>
+        </aside>
+      </div>
+      <section class="panel journal"><h2>Trip journal</h2><ol id="log"></ol></section>
+    </section>
+  </main>
+</body>
+</html>

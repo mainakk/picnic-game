@@ -30,8 +30,16 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
 .map-key h2 { margin: 0; margin-right: auto; }
 .map-key span { font-size: .76rem; }
 .map-scroll { overflow: auto; border-top: 1px solid var(--line); }
-#map { position: relative; isolation: isolate; display: grid; grid-template: repeat(7, 76px) / repeat(10, 76px); width: max-content; min-width: 100%; padding: 22px; background: #efe2b7; }
+#map { position: relative; isolation: isolate; display: grid; grid-template: repeat(12, 64px) / repeat(13, 64px); width: max-content; min-width: 100%; padding: 22px; background: radial-gradient(ellipse at 20% 26%, #e4dba0, transparent 34%), radial-gradient(ellipse at 65% 82%, #dbe2bd, transparent 30%), #efe2b7; }
 #roads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: -1; }
+.map-landmark { display: grid; justify-items: center; align-content: center; gap: 7px; color: #443c27; font: 700 .85rem Georgia, serif; text-align: center; pointer-events: none; }
+.home-landmark { grid-area: 11 / 1 / span 2 / span 1; }
+.airport-landmark { grid-area: 5 / 3 / span 2 / span 2; align-self: center; justify-self: center; padding: 10px; background: #f9edc7; border: 2px solid #936a34; border-radius: 9px; }
+.house-mark { position: relative; width: 30px; height: 26px; margin-top: 17px; border: 2px solid #623e2f; background: #fff4d7; }
+.house-mark::before { content: ''; position: absolute; width: 25px; height: 25px; inset: -15px 0 auto; transform: rotate(45deg); background: #a95836; border: 2px solid #623e2f; z-index: -1; }
+.house-mark::after { content: ''; position: absolute; inset: 8px 8px 0; background: #623e2f; }
+.runway-mark { width: 56px; height: 18px; display: grid; place-items: center; border-radius: 4px; background: #38566a; }
+.runway-mark::after { content: ''; width: 44px; border-top: 2px dashed #fff4d7; }
 .square { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: color-mix(in srgb, var(--route) 15%, #fffdf5); border: 1px solid var(--route); padding: 3px; font-size: .72rem; line-height: 1.12; }
 .square-name { font-weight: 750; }
 .square-effect { font-size: .66rem; margin-top: 2px; }
@@ -40,10 +48,10 @@ button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px 
 .road-arrow { position: absolute; display: grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; background: #263622; color: white; font-size: 12px; font-weight: 750; line-height: 1; z-index: 1; }
 .east, .west { top: 50%; transform: translateY(-50%); }
 .east { right: -7px; }
-.west { left: -7px; }
+.west { left: -7px; transform: translateY(-50%) rotate(180deg); }
 .south, .north { left: 50%; transform: translateX(-50%); }
-.south { bottom: -7px; }
-.north { top: -7px; }
+.south { bottom: -7px; transform: translateX(-50%) rotate(90deg); }
+.north { top: -7px; transform: translateX(-50%) rotate(-90deg); }
 .square .tokens { max-width: 58px; margin-top: 2px; }
 .square .token { width: 16px; height: 16px; font-size: .6rem; }
 .tokens { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
